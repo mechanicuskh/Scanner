@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="./manifest.json">
+<title>Пакетний Сканер</title>
+<script src="https://unpkg.com"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+body{background:#0f172a;color:#f8fafc;min-height:100vh;padding-bottom:95px}
+.container{max-width:460px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;justify-content:space-between;padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid #334155}
+h1{font-size:18px;font-weight:700}
+.status{font-size:11px;color:#94a3b8;margin-top:2px}
+.btn-icon{background:#1e293b;border:1px solid #334155;color:#f8fafc;border-radius:99px;padding:5px 10px;font-size:13px}
+.badge{background:#064e3b;color:#34d399;border:1px solid #059669;font-size:12px;font-weight:700;padding:5px 12px;border-radius:99px}
+.card{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:12px;margin-bottom:14px}
+.lbl{display:block;font-size:11px;font-weight:700;text-transform:uppercase;color:#94a3b8;margin-bottom:6px}
+.div{height:1px;background:#334155;margin:12px 0}
+.row{display:flex;gap:8px}
+select,input{flex:1;min-width:0;background:#020617;border:1px solid #334155;color:#fff;font-size:14px;border-radius:12px;padding:10px 12px;outline:none}
+.sq{width:42px;height:42px;flex-shrink:0;border-radius:12px;border:none;font-size:20px;font-weight:700}
+.plus{background:#10b981;color:#fff}
+.minus{background:#020617;border:1px solid #334155;color:#94a3b8}
+.minus:disabled{opacity:.35}
+.ok{background:#10b981;color:#fff;border:none;border-radius:12px;padding:0 14px;font-size:12px;font-weight:700}
+#reader{width:100%;min-height:200px;background:#000;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:14px}
+#reader video{border-radius:12px;object-fit:cover}
+#reader__dashboard_section_csr span,#reader__dashboard_section_swaplink{display:none!important}
+.cam{flex:1;padding:12px;border-radius:12px;border:none;font-size:14px;font-weight:600;color:#fff}
+.start{background:#10b981}
+.stop{background:#e11d48}
+.dup{background:#dc2626;border:2px solid #fca5a5;color:#fff;padding:12px;border-radius:16px;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.item{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.item.hi{background:#7f1d1d;border-color:#ef4444}
+.bar{position:fixed;bottom:0;left:0;right:0;background:#020617;border-top:1px solid #334155;padding:12px 16px}
+.wa{flex:1;background:#25D366;border:none;color:#020617;padding:12px;border-radius:12px;font-size:14px;font-weight:800}
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#10b981;color:#fff;font-size:12px;font-weight:600;padding:8px 16px;border-radius:99px;opacity:0;transition:opacity .2s}
+.toast.show{opacity:1}
+.hidden{display:none!important}
+</style>
+</head>
+  <body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Пакетний Сканер</h1>
+      <div id="offline-status" class="status">Перевірка кешу...</div>
+    </div>
+    <div class="row">
+      <button id="sound-toggle" onclick="toggleSound()" class="btn-icon">Звук: ВКЛ</button>
+      <span id="counter-badge" class="badge">0 шт.</span>
+    </div>
+  </header>
+
+  <div class="card">
+    <label class="lbl">Засіб:</label>
+    <div class="row">
+      <select id="header-select" onchange="saveSel('header')"></select>
+      <button onclick="togForm('header')" class="sq plus">+</button>
+      <button id="del-header" onclick="delItem('header')" class="sq minus">-</button>
+    </div>
+    <div id="form-header" class="row hidden" style="margin-top:8px">
+      <input id="inp-header" placeholder="Назва засобу...">
+      <button onclick="addItem('header')" class="ok">ОК</button>
+    </div>
+
+    <div class="div"></div>
+
+    <label class="lbl">Локація зберігання (склад):</label>
+    <div class="row">
+      <select id="location-select" onchange="saveSel('location')"></select>
+      <button onclick="togForm('location')" class="sq plus">+</button>
+      <button id="del-location" onclick="delItem('location')" class="sq minus">-</button>
+    </div>
+    <div id="form-location" class="row hidden" style="margin-top:8px">
+      <input id="inp-location" placeholder="Назва складу...">
+      <button onclick="addItem('location')" class="ok">ОК</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div id="reader">Натисни «Увімкнути камеру»</div>
+    <div class="row" style="margin-top:10px">
+      <button id="start-btn" onclick="startScanner()" class="cam start">Увімкнути камеру</button>
+      <button id="stop-btn" onclick="stopScanner()" class="cam stop hidden">Зупинити</button>
+    </div>
+  </div>
+
+  <div id="dup-alert" class="dup hidden">
+    <div style="flex:1;min-width:0">
+      <div style="font-weight:800;font-size:13px">ПОВТОРНЕ СКАНУВАННЯ!</div>
+      <div id="dup-msg" style="font-size:12px;font-family:monospace;word-break:break-all"></div>
+    </div>
+    <button onclick="hideDup()" style="background:none;border:none;color:#fff;font-size:18px">X</button>
+  </div>
+
+  <div class="row" style="justify-content:space-between;margin-bottom:8px">
+    <span class="lbl" style="margin:0">Накопичені коди:</span>
+    <button id="clear-btn" onclick="clearBatch()" class="hidden" style="background:none;border:none;color:#fb7185;font-size:12px">Очистити</button>
+  </div>
+  <div id="batch-list"></div>
+</div>
+
+<div id="bottom-bar" class="bar hidden">
+  <div class="row" style="max-width:460px;margin:0 auto">
+    <button onclick="copyBatch()" class="btn-icon" style="border-radius:12px;padding:12px">Копія</button>
+    <button onclick="sendWA()" class="wa">У WhatsApp (<span id="btn-count">0</span>)</button>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+<script>
+if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').then(updNet).catch(updNet)}
+function updNet(){document.getElementById("offline-status").textContent=navigator.onLine?"Готовий до роботи без інтернету":"Автономний режим (без інтернету)"}
+window.addEventListener("online",updNet);window.addEventListener("offline",updNet);
+
+var qr,lastC="",lastT=0,snd=true,actx=null,tOut=null,hiCode=null;
+var S_KEY="vibe_batch_v1";
+var CFG={
+  header:{l:"vibe_dev_v1",s:"vibe_sdev_v1",e:"— Без засобу —"},
+  location:{l:"vibe_loc_v1",s:"vibe_sloc_v1",e:"— Без локації —"}
+};
+
+document.addEventListener("DOMContentLoaded",function(){updNet();initD("header");initD("location");render()});
+
+function getL(t){var r=localStorage.getItem(CFG[t].l);return r?JSON.parse(r):new Array()}
+function initD(t){
+  var c=CFG[t],it=getL(t),sel=document.getElementById(t+"-select"),del=document.getElementById("del-"+t),sv=localStorage.getItem(c.s);
+  if(it.length===0){sel.innerHTML='<option value="">'+c.e+'</option>';del.disabled=true;return}
+  del.disabled=false;
+  sel.innerHTML=it.map(function(x){return'<option value="'+esc(x)+'">'+esc(x)+'</option>'}).join("");
+  sel.value=(sv&&it.includes(sv))?sv:it;saveSel(t);
+}
+function saveSel(t){localStorage.setItem(CFG[t].s,document.getElementById(t+"-select").value)}
+function togForm(t){var f=document.getElementById("form-"+t);f.classList.toggle("hidden");if(!f.classList.contains("hidden"))document.getElementById("inp-"+t).focus()}
+function addItem(t){
+  var c=CFG[t],inp=document.getElementById("inp-"+t),v=inp.value.trim();if(!v)return;
+  var it=getL(t);if(!it.includes(v)){it.push(v);localStorage.setItem(c.l,JSON.stringify(it))}
+  localStorage.setItem(c.s,v);inp.value="";document.getElementById("form-"+t).classList.add("hidden");initD(t);toast("Додано: "+v);
+}
+function delItem(t){
+  var c=CFG[t],cur=document.getElementById(t+"-select").value;if(!cur)return;
+  var it=getL(t).filter(function(x){return x!==cur});
+  localStorage.setItem(c.l,JSON.stringify(it));localStorage.setItem(c.s,it.length>0?it:"");initD(t);toast("Видалено");
+}
+function beep(ok){
+  if(!snd)return;
+  if(!actx){var AC=window.AudioContext||window.webkitAudioContext;if(AC)actx=new AC()}
+  if(actx&&actx.state==="suspended")actx.resume();
+  if(!actx)return;
+  var now=actx.currentTime;
+  (ok?new Array(0):new Array(0,0.14)).forEach(function(off){
+    var o=actx.createOscillator(),g=actx.createGain();
+    o.type=ok?"sine":"sawtooth";o.frequency.setValueAtTime(ok?1800:280,now+off);
+    g.gain.setValueAtTime(0.3,now+off);g.gain.exponentialRampToValueAtTime(0.001,now+off+0.11);
+    o.connect(g);g.connect(actx.destination);o.start(now+off);o.stop(now+off+0.11);
+  });
+}
+function fb(ok){beep(ok);if("vibrate" in navigator)navigator.vibrate(ok?100:new Array(120,60,120))}
+function toggleSound(){snd=!snd;document.getElementById("sound-toggle").textContent=snd?"Звук: ВКЛ":"Звук: ВИКЛ";if(snd)beep(true)}
+
+function startScanner(){
+  if(typeof Html5Qrcode==="undefined"){alert("Відкрий один раз з інтернетом для кешування");return}
+  qr=new Html5Qrcode("reader");
+  qr.start({facingMode:"environment"},{fps:10,qrbox:{width:250,height:170}},onScan).then(function(){
+    document.getElementById("start-btn").classList.add("hidden");document.getElementById("stop-btn").classList.remove("hidden");
+  }).catch(function(){alert("Помилка доступу до камери")});
+}
+function stopScanner(){
+  if(qr)qr.stop().then(function(){
+    document.getElementById("start-btn").classList.remove("hidden");document.getElementById("stop-btn").classList.add("hidden");
+    document.getElementById("reader").textContent="Камеру вимкнено";
+  });
+}
+function onScan(txt,res){
+  var c=txt.trim(),now=Date.now();if(c===lastC&&now-lastT<1800)return;lastC=c;lastT=now;
+  var b=getB();
+  if(b.some(function(x){return x.c===c})){
+    fb(false);hiCode=c;render();
+    document.getElementById("dup-msg").textContent='Код "'+c+'" вже є у списку!';
+    document.getElementById("dup-alert").classList.remove("hidden");
+    clearTimeout(tOut);tOut=setTimeout(function(){hideDup();hiCode=null;render()},4000);
+    return;
+  }
+  hideDup();hiCode=null;fb(true);
+  b.unshift({id:now,c:c});saveB(b);toast("Додано: "+c);
+}
+function hideDup(){document.getElementById("dup-alert").classList.add("hidden")}
+function remItem(id){saveB(getB().filter(function(x){return x.id!==id}))}
+function clearBatch(){if(confirm("Очистити список?")){localStorage.removeItem(S_KEY);hideDup();render()}}
+function getMsg(){
+  var d=document.getElementById("header-select").value.trim(),l=document.getElementById("location-select").value.trim();
+  var t=(d&&l)?(d+" на "+l):(d||l),lines=new Array();
+  if(t)lines.push("*"+t+"*");
+  getB().slice().reverse().forEach(function(x){lines.push(x.c)});
+  return lines.join("\n");
+}
+function sendWA(){
+  if(!navigator.onLine){alert("Немає інтернету. Коди збережені — надішлеш пізніше.");return}
+  window.open("wa.me"+encodeURIComponent(getMsg()),"_blank");
+  setTimeout(function(){if(confirm("Очистити список для нової партії?")){localStorage.removeItem(S_KEY);hideDup();render()}},1000);
+}
+function copyBatch(){navigator.clipboard.writeText(getMsg()).then(function(){toast("Скопійовано!")})}
+function getB(){var r=localStorage.getItem(S_KEY);return r?JSON.parse(r):new Array()}
+function saveB(b){localStorage.setItem(S_KEY,JSON.stringify(b));render()}
+function toast(m){var e=document.getElementById("toast");e.textContent=m;e.classList.add("show");setTimeout(function(){e.classList.remove("show")},1600)}
+function render(){
+  var b=getB(),el=document.getElementById("batch-list"),bar=document.getElementById("bottom-bar"),clr=document.getElementById("clear-btn");
+  document.getElementById("counter-badge").textContent=b.length+" шт.";
+  document.getElementById("btn-count").textContent=b.length;
+  if(b.length===0){clr.classList.add("hidden");bar.classList.add("hidden");el.innerHTML='<div style="text-align:center;padding:24px;color:#64748b;font-size:13px">Список порожній</div>';return}
+  clr.classList.remove("hidden");bar.classList.remove("hidden");
+  el.innerHTML=b.map(function(x){
+    return'<div class="item'+(x.c===hiCode?' hi':'')+'"><span style="font-family:monospace;font-size:14px;word-break:break-all">'+esc(x.c)+'</span><button onclick="remItem('+x.id+')" style="background:none;border:none;color:#94a3b8;font-size:16px;padding:4px">X</button></div>';
+  }).join("");
+}
+function esc(s){return String(s).replace(/[&<>"']/g,function(m){return{'&':'&','<':'<','>':'>','"':'"',"'":'''}[m]})}
+</script>
+</body>
+</html>
+
